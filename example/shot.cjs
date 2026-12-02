@@ -76,6 +76,13 @@ const base = 'http://127.0.0.1:5173';
   await lin.screenshot({ path: `${out}/viewers-lin.png` });
   console.log('dark OK');
 
-  // dark mode, zh-ish not needed; one dark shot of lock
+  // Close-ups for the README: two viewers, and the menu badge.
+  await aiko.goto(`${base}/?user=aiko#/orders/1005`);
+  await lin.getByRole('img', { name: 'Aiko Tanaka' }).waitFor({ timeout: 8000 });
+  await lin.waitForTimeout(300);
+  const box = await lin.locator('.HibiraRecordViewers').boundingBox();
+  await lin.screenshot({ path: `${out}/viewers-close.png`, clip: { x: box.x - 16, y: box.y - 12, width: box.width + 32, height: box.height + 24 } });
+  await lin.locator('.HibiraNewRecordsBadge').locator('xpath=ancestor::a[1]').screenshot({ path: `${out}/badge-close.png` });
+  console.log('close-ups OK');
   await browser.close();
 })().catch((e) => { console.error(e); process.exit(1); });

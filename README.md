@@ -7,13 +7,7 @@ Realtime for [react-admin](https://marmelab.com/react-admin/), free and MIT lice
 
 ![Two people open the same order: the first can edit, the second sees who is editing and gets a read-only form](https://raw.githubusercontent.com/hibira-io/react-admin/main/.github/hero.png)
 
-- **Live lists and records**: `<LiveRefresh />` refetches a resource's lists, records and references when someone else changes them.
-- **Who's viewing**: `<RecordViewers />` shows the avatars of everyone else on the record.
-- **Edit locks with no lock table**: `<RecordLockGuard>` makes the form read-only while someone else is editing, and unlocks it when they leave or close the tab.
-- **Change warnings**: `<LiveRecord />` tells an editor when the record was saved or deleted elsewhere, with a Reload button, so unsaved changes are never overwritten silently.
-- **Menu badges**: `<NewRecordsBadge resource="orders" />` counts records created since you last looked at the list.
-- **Hooks for everything else**: `useSubscribe`, `useSubscribeToRecord`, `useSubscribeToRecordList`, `useRecordViewers`, `useRecordLock`, and `subscribe` / `unsubscribe` / `publish` on the dataProvider with react-admin's topic names (`resource/posts`, `resource/posts/123`).
-- Works with react-admin 5 on React 18 and 19, any data provider, and headless `ra-core` apps (the components are plain HTML with inline styles).
+Works with react-admin 5 on React 18 and 19, with any data provider, and in headless `ra-core` apps (the components are plain HTML with inline styles, so they fit any theme, light or dark).
 
 ```sh
 npm install @hibira-io/react-admin pusher-js
@@ -21,7 +15,71 @@ npm install @hibira-io/react-admin pusher-js
 npm install pusher
 ```
 
-## Client
+## Features
+
+### Live lists and records
+
+Put `<LiveRefresh />` in a `<List>` and the list refetches when anyone creates, updates or deletes a record, whether the change came from another admin, your API, a job or a webhook. Records, references and dashboards on the same resource refresh too, and a burst of changes costs a single refetch.
+
+![Aiko saves an order as Paid and the list in Lin's window updates without a reload](https://raw.githubusercontent.com/hibira-io/react-admin/main/.github/live-list.png)
+
+```tsx
+<List>
+  <LiveRefresh />
+  <DataTable>{/* ... */}</DataTable>
+</List>
+```
+
+### Who's viewing
+
+`<RecordViewers />` shows the avatars of everyone else who has the record open, with their names on hover. It appears when someone joins and disappears when they leave.
+
+![Also here: two avatars in the edit page toolbar](https://raw.githubusercontent.com/hibira-io/react-admin/main/.github/viewers-close.png)
+
+```tsx
+<Edit actions={<TopToolbar><RecordViewers /><ListButton /></TopToolbar>}>
+```
+
+### Edit locks
+
+Wrap a form in `<RecordLockGuard>`. The first person to open the record can edit it; everyone after them sees who is editing and gets a read-only form, so two people never overwrite each other. When the editor leaves or closes the tab, the next person in line can edit right away. There is no lock table and no cleanup job: the lock lives in the record's presence channel.
+
+![A read-only form with the notice "Lin Wei is editing this record", in dark mode](https://raw.githubusercontent.com/hibira-io/react-admin/main/.github/lock-sam-dark.png)
+
+```tsx
+<Edit>
+  <LiveRecord />
+  <RecordLockGuard>
+    <SimpleForm>{/* ... */}</SimpleForm>
+  </RecordLockGuard>
+</Edit>
+```
+
+### Change warnings
+
+`<LiveRecord />` watches the record you are editing. When someone else saves it, for example a script or a teammate without locks, a notice offers to reload instead of letting you overwrite their change. If someone deletes it, you are told and taken back to the list. Locked forms skip the notice and simply show the latest data.
+
+![A notice at the bottom of an edit form: Someone else just saved this record. Reload](https://raw.githubusercontent.com/hibira-io/react-admin/main/.github/updated-notice.png)
+
+On a show page, `<LiveRecord onUpdated="refresh" />` reloads without asking.
+
+### New-record badges
+
+`<NewRecordsBadge resource="orders" />` in a menu item counts orders created since you last looked at the list, and resets while the list is on screen.
+
+![A red badge with 1 next to Orders in the menu](https://raw.githubusercontent.com/hibira-io/react-admin/main/.github/badge-close.png)
+
+```tsx
+<Menu.Item to="/orders" primaryText={<>Orders <NewRecordsBadge resource="orders" /></>} />
+```
+
+### Hooks and dataProvider methods
+
+For anything else, `useSubscribe`, `useSubscribeToRecord`, `useSubscribeToRecordList`, `useRecordViewers` and `useRecordLock` give you the events and presence state, and the dataProvider gets `subscribe`, `unsubscribe` and `publish` with react-admin's topic names (`resource/posts`, `resource/posts/123`). See [Hooks](#hooks).
+
+## Setup
+
+### Client
 
 Wrap your dataProvider:
 
@@ -47,7 +105,7 @@ export const App = () => (
 );
 ```
 
-Then drop the components where you want them:
+Then add the components where you want them (a full list and edit page):
 
 ```tsx
 import { Edit, List, DataTable, SimpleForm, TextInput, TopToolbar, ListButton } from 'react-admin';
@@ -79,8 +137,6 @@ export const OrderEdit = () => (
   </Edit>
 );
 ```
-
-![A list updates in another window after a save](https://raw.githubusercontent.com/hibira-io/react-admin/main/.github/live-list.png)
 
 All components read the resource and record from react-admin's contexts. Pass `resource` and `id` to use them elsewhere, for example `<LiveRefresh resource="orders" />` on a dashboard.
 

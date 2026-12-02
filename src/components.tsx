@@ -106,13 +106,13 @@ export function RecordViewers({ resource, id, max = 4, size = 28, label, classNa
       )}
       <span style={{ display: 'inline-flex' }}>
         {shown.map((viewer, index) => (
-          <ViewerAvatar key={viewer.id} viewer={viewer} size={size} style={{ marginLeft: index === 0 ? 0 : -6 }} />
+          <ViewerAvatar key={viewer.id} viewer={viewer} size={size} style={{ marginLeft: index === 0 ? 0 : -4 }} />
         ))}
         {hidden > 0 && (
           <ViewerAvatar
             viewer={{ id: '+', fullName: `+${hidden}`, info: {} }}
             size={size}
-            style={{ marginLeft: -6, background: '#6b7280' }}
+            style={{ marginLeft: -4, background: '#6b7280' }}
           />
         )}
       </span>
