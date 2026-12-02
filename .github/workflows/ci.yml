@@ -1,0 +1,78 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: ["22", "24"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm ci
+      - run: npm test
+      - run: npm run typecheck
+      - name: Package contents
+        run: npm pack --dry-run
+
+  # The test tools need Node 22+; the package itself runs on Node 18+.
+  node20:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "20"
+      - run: npm ci
+      - run: npm run build
+      - name: Server entry loads on Node 20
+        run: node -e "import('./dist/server.js').then((m) => { if (typeof m.publishResourceEvent !== 'function') process.exit(1); })"
+
+  # react-admin supports React 18 and 19.
+  react18:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+      - run: npm ci
+      - run: npm install --no-save react@18 react-dom@18 @types/react@18 @types/react-dom@18
+      - run: npm test
+      - run: npm run typecheck
+
+  # Against a real Pusher-protocol server (soketi), with client events on.
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      soketi:
+        image: quay.io/soketi/soketi:1.6-16-debian
+        ports: ["6001:6001"]
+        env:
+          SOKETI_DEFAULT_APP_ID: app-id
+          SOKETI_DEFAULT_APP_KEY: app-key
+          SOKETI_DEFAULT_APP_SECRET: app-secret
+          SOKETI_DEFAULT_APP_ENABLE_CLIENT_MESSAGES: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+      - run: npm ci
+      - run: npm run test:e2e
+        env:
+          HIBIRA_E2E_HOST: 127.0.0.1
+          HIBIRA_E2E_PORT: "6001"
+          HIBIRA_E2E_TLS: "0"
+          HIBIRA_E2E_APP_ID: app-id
+          HIBIRA_E2E_KEY: app-key
+          HIBIRA_E2E_SECRET: app-secret
